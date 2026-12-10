@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ChangeListManager">
-    <list default="true" id="6bcbbd81-1791-4bb7-9130-b63076b3884e" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/Crop Yield Prediction.iml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/inspectionProfiles/profiles_settings.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/Rizal_Semestral_Trio_Data.csv" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/dss-dashboard/postcss.config.js" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/dss-dashboard/tailwind.config.js" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
+    <list default="true" id="6bcbbd81-1791-4bb7-9130-b63076b3884e" name="Changes" comment="feat: integrate ACAP DA rules, dynamic forecasting, and print-ready UI&#10;&#10;Backend (main.py):&#10;- Integrated ACAP DA Calabarzon agronomic interventions and PSB/NSIC local crop varieties based on rainfall thresholds.&#10;- Implemented dynamic forecasting to automatically project the current/upcoming semester based on the date gap from the dataset.&#10;- Aligned crop_configs (SARIMA orders, RF depths, feature selection) and evaluation metrics (R², RMSE, MAE) with final verified Chapter 3 results.&#10;- Fixed an indexing bug (`.iloc[-1]` to `[-1]`) for numpy arrays in the forecast endpoints.&#10;&#10;Frontend (App.jsx):&#10;- Redesigned the dashboard into a scroll-free, 100vh tabbed layout (Overview, Interventions, Suitability).&#10;- Overhauled `@media print` CSS to enforce a strict 1-page fit, forcing light mode, removing browser headers/footers, and hiding non-essential UI elements.&#10;- Added Farm Name/Location input and generation timestamp to personalize the exported report.&#10;- Added input helper notes for 30-year PAGASA normal baselines (Rainfall/Temp).&#10;- Added an official DSS disclaimer to the bottom of the report.&#10;- Disabled the &quot;Export Report&quot; button until a forecast is successfully generated.">
+      <change afterPath="$PROJECT_DIR$/Rizal_Quarterly_Trio_Data.csv" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/forecasting_engine.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Rizal_Semestral_Trio_Data.csv" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/dss-dashboard/src/App.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/dss-dashboard/src/App.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -28,6 +24,18 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;ZianDizon&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/ZianDizon/hybrid-sarima-rf_crop-yield-prediction.git&quot;,
+    &quot;accountId&quot;: &quot;28668cfb-8e42-4dcd-8527-7f48f79dfd15&quot;
+  }
+}</component>
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 8,
   &quot;fromUser&quot;: false
@@ -40,19 +48,20 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "master",
-    "last_opened_file_path": "C:/Users/zian/PycharmProjects/Crop Yield Prediction",
-    "nodejs_package_manager_path": "npm"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;Python.main.executor&quot;: &quot;Run&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/zian/PycharmProjects/Crop Yield Prediction&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="C:\Users\zian\PycharmProjects\Crop Yield Prediction" />
@@ -73,9 +82,41 @@
       <option name="presentableId" value="Default" />
       <updated>1791556878746</updated>
     </task>
+    <task id="LOCAL-00001" summary="feat: integrate ACAP DA rules, dynamic forecasting, and print-ready UI&#10;&#10;Backend (main.py):&#10;- Integrated ACAP DA Calabarzon agronomic interventions and PSB/NSIC local crop varieties based on rainfall thresholds.&#10;- Implemented dynamic forecasting to automatically project the current/upcoming semester based on the date gap from the dataset.&#10;- Aligned crop_configs (SARIMA orders, RF depths, feature selection) and evaluation metrics (R², RMSE, MAE) with final verified Chapter 3 results.&#10;- Fixed an indexing bug (`.iloc[-1]` to `[-1]`) for numpy arrays in the forecast endpoints.&#10;&#10;Frontend (App.jsx):&#10;- Redesigned the dashboard into a scroll-free, 100vh tabbed layout (Overview, Interventions, Suitability).&#10;- Overhauled `@media print` CSS to enforce a strict 1-page fit, forcing light mode, removing browser headers/footers, and hiding non-essential UI elements.&#10;- Added Farm Name/Location input and generation timestamp to personalize the exported report.&#10;- Added input helper notes for 30-year PAGASA normal baselines (Rainfall/Temp).&#10;- Added an official DSS disclaimer to the bottom of the report.&#10;- Disabled the &quot;Export Report&quot; button until a forecast is successfully generated.">
+      <option name="closed" value="true" />
+      <created>1792601083597</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1792601083597</updated>
+    </task>
+    <task id="LOCAL-00002" summary="feat: integrate ACAP DA rules, dynamic forecasting, and print-ready UI&#10;&#10;Backend (main.py):&#10;- Integrated ACAP DA Calabarzon agronomic interventions and PSB/NSIC local crop varieties based on rainfall thresholds.&#10;- Implemented dynamic forecasting to automatically project the current/upcoming semester based on the date gap from the dataset.&#10;- Aligned crop_configs (SARIMA orders, RF depths, feature selection) and evaluation metrics (R², RMSE, MAE) with final verified Chapter 3 results.&#10;- Fixed an indexing bug (`.iloc[-1]` to `[-1]`) for numpy arrays in the forecast endpoints.&#10;&#10;Frontend (App.jsx):&#10;- Redesigned the dashboard into a scroll-free, 100vh tabbed layout (Overview, Interventions, Suitability).&#10;- Overhauled `@media print` CSS to enforce a strict 1-page fit, forcing light mode, removing browser headers/footers, and hiding non-essential UI elements.&#10;- Added Farm Name/Location input and generation timestamp to personalize the exported report.&#10;- Added input helper notes for 30-year PAGASA normal baselines (Rainfall/Temp).&#10;- Added an official DSS disclaimer to the bottom of the report.&#10;- Disabled the &quot;Export Report&quot; button until a forecast is successfully generated.">
+      <option name="closed" value="true" />
+      <created>1792601226130</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1792601226130</updated>
+    </task>
+    <option name="localTasksCounter" value="3" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="feat: integrate ACAP DA rules, dynamic forecasting, and print-ready UI&#10;&#10;Backend (main.py):&#10;- Integrated ACAP DA Calabarzon agronomic interventions and PSB/NSIC local crop varieties based on rainfall thresholds.&#10;- Implemented dynamic forecasting to automatically project the current/upcoming semester based on the date gap from the dataset.&#10;- Aligned crop_configs (SARIMA orders, RF depths, feature selection) and evaluation metrics (R², RMSE, MAE) with final verified Chapter 3 results.&#10;- Fixed an indexing bug (`.iloc[-1]` to `[-1]`) for numpy arrays in the forecast endpoints.&#10;&#10;Frontend (App.jsx):&#10;- Redesigned the dashboard into a scroll-free, 100vh tabbed layout (Overview, Interventions, Suitability).&#10;- Overhauled `@media print` CSS to enforce a strict 1-page fit, forcing light mode, removing browser headers/footers, and hiding non-essential UI elements.&#10;- Added Farm Name/Location input and generation timestamp to personalize the exported report.&#10;- Added input helper notes for 30-year PAGASA normal baselines (Rainfall/Temp).&#10;- Added an official DSS disclaimer to the bottom of the report.&#10;- Disabled the &quot;Export Report&quot; button until a forecast is successfully generated." />
+    <option name="LAST_COMMIT_MESSAGE" value="feat: integrate ACAP DA rules, dynamic forecasting, and print-ready UI&#10;&#10;Backend (main.py):&#10;- Integrated ACAP DA Calabarzon agronomic interventions and PSB/NSIC local crop varieties based on rainfall thresholds.&#10;- Implemented dynamic forecasting to automatically project the current/upcoming semester based on the date gap from the dataset.&#10;- Aligned crop_configs (SARIMA orders, RF depths, feature selection) and evaluation metrics (R², RMSE, MAE) with final verified Chapter 3 results.&#10;- Fixed an indexing bug (`.iloc[-1]` to `[-1]`) for numpy arrays in the forecast endpoints.&#10;&#10;Frontend (App.jsx):&#10;- Redesigned the dashboard into a scroll-free, 100vh tabbed layout (Overview, Interventions, Suitability).&#10;- Overhauled `@media print` CSS to enforce a strict 1-page fit, forcing light mode, removing browser headers/footers, and hiding non-essential UI elements.&#10;- Added Farm Name/Location input and generation timestamp to personalize the exported report.&#10;- Added input helper notes for 30-year PAGASA normal baselines (Rainfall/Temp).&#10;- Added an official DSS disclaimer to the bottom of the report.&#10;- Disabled the &quot;Export Report&quot; button until a forecast is successfully generated." />
   </component>
 </project>
