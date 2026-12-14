@@ -58,6 +58,7 @@ export default function Dashboard() {
     tmax: '31.5',
     tmin: '22.0',
     rh: '84',
+    farmSize: '1.5',
     location: '',
     timestamp: ''
   });
@@ -194,6 +195,7 @@ export default function Dashboard() {
         tmax,
         tmin,
         rh,
+        farmSize,
         location,
         timestamp: currentTime
       });
@@ -291,7 +293,7 @@ export default function Dashboard() {
           <div className="brand-copy">
             <div className="brand-eyebrow">Rizal Agriculture <span>·</span> Decision Support</div>
             <h1 className="print-force-text-dark">
-              Crop yield outlook <span className="screen-hidden print-inline">Report</span>
+              Crop yield outlook <span className="screen-hidden print-inline">· Forecast report</span>
             </h1>
             <p className="header-subtitle">Quarterly forecast <span>·</span> Hybrid SARIMA + Random Forest</p>
           </div>
@@ -319,6 +321,22 @@ export default function Dashboard() {
           </button>
         </div>
       </header>
+
+      {result && (
+        <section className="report-summary print-report-only" aria-label="Forecast input summary">
+          <h2>Forecast inputs</h2>
+          <div className="report-summary-grid">
+            <div><span>Crop</span><strong>{activeCropLabel}</strong></div>
+            <div><span>Forecast quarter</span><strong>Q{submittedParams.targetQuarter}</strong></div>
+            <div><span>Farm area</span><strong>{submittedParams.farmSize} ha</strong></div>
+            <div><span>Farm location</span><strong>{submittedParams.location || 'Not specified'}</strong></div>
+            <div><span>Quarterly rainfall</span><strong>{submittedParams.rainfall} mm</strong></div>
+            <div><span>Temperature range</span><strong>{submittedParams.tmin}–{submittedParams.tmax} °C</strong></div>
+            <div><span>Relative humidity</span><strong>{submittedParams.rh}%</strong></div>
+            <div><span>Generated</span><strong>{submittedParams.timestamp}</strong></div>
+          </div>
+        </section>
+      )}
 
       {/* DASHBOARD BODY */}
       <div className="dashboard-body">
@@ -454,12 +472,12 @@ export default function Dashboard() {
                     </div>
                   </div>
                   <div className="print-force-gray-bg" style={{ padding: '12px', background: theme === 'dark' ? '#374151' : '#f3f4f6', borderRadius: '8px' }}>
-                    <div className="print-force-text-muted" style={{ fontSize: '12px', color: textMuted, fontWeight: 600 }}>Est. Total Harvest ({farmSize} ha)</div>
+                    <div className="print-force-text-muted" style={{ fontSize: '12px', color: textMuted, fontWeight: 600 }}>Est. Total Harvest ({submittedParams.farmSize} ha)</div>
                     <div className="print-force-text-dark" style={{ fontSize: '26px', fontWeight: 800, color: textColor }}>{result.estimated_total_volume_mt} <span style={{ fontSize: '14px' }}>MT</span></div>
                   </div>
                 </div>
 
-                <div className="accuracy-strip print-hidden" style={{ marginBottom: '16px', display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '13px', padding: '10px', background: 'rgba(249, 115, 22, 0.1)', borderRadius: '8px', color: theme === 'dark' ? '#fed7aa' : '#9a3412' }}>
+                <div className="accuracy-strip" style={{ marginBottom: '16px', display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '13px', padding: '10px', background: 'rgba(249, 115, 22, 0.1)', borderRadius: '8px', color: theme === 'dark' ? '#fed7aa' : '#9a3412' }}>
                   <strong>Out-of-Sample Test Accuracy (75/25 Split):</strong>
                   <span>R²: {result.evaluation_metrics.hybrid_r2}</span> |
                   <span>Hybrid RMSE: {result.evaluation_metrics.hybrid_rmse}</span> |
@@ -467,7 +485,7 @@ export default function Dashboard() {
                   <span>MAE: {result.evaluation_metrics.hybrid_mae}</span>
                 </div>
 
-                <div className="print-hidden" style={{ height: '270px', width: '100%', marginTop: '16px' }}>
+                <div className="forecast-chart" style={{ height: '270px', width: '100%', marginTop: '16px' }}>
                   <h3 style={{ fontSize: '14px', fontWeight: 600, marginBottom: '12px', color: textMuted }}>Quarterly Yield Trajectory (MT/ha)</h3>
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={displayChartData} margin={{ top: 5, right: 30, left: 0, bottom: 5 }}>
