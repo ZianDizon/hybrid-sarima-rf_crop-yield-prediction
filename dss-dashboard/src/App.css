@@ -1120,6 +1120,39 @@ body:has(.dashboard-app[data-theme="light"]) {
   background: var(--surface-raised) !important;
   color: var(--muted) !important;
   cursor: not-allowed;
+}
+
+.export-button.export-floating {
+  position: fixed;
+  z-index: 20;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  display: grid;
+  width: 56px;
+  height: 56px;
+  min-height: 56px;
+  padding: 0;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+.export-floating svg {
+  width: 23px;
+  height: 23px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.export-button.export-floating:disabled {
+  opacity: 0.75;
+}
+
+.export-button.export-floating:focus-visible {
+  outline: 3px solid var(--accent-bright);
+  outline-offset: 3px;
   opacity: 0.75;
 }
 
@@ -1198,6 +1231,79 @@ body:has(.dashboard-app[data-theme="light"]) {
   margin: 0 0 15px !important;
 }
 
+.field-control-label {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.crop-field {
+  margin-bottom: 20px !important;
+}
+
+.crop-picker {
+  display: grid;
+  gap: 7px;
+}
+
+.crop-option {
+  display: grid;
+  width: 100%;
+  min-height: 47px;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-input);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.crop-option:hover {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+  transform: translateY(-1px);
+}
+
+.crop-option.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-bright);
+}
+
+.crop-option-icon {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.crop-option.is-selected .crop-option-icon {
+  border-color: rgba(249, 115, 22, 0.3);
+  background: rgba(249, 115, 22, 0.16);
+  color: var(--accent-bright);
+}
+
+.crop-option-name {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .form-field label {
   display: block;
   margin-bottom: 6px;
@@ -1230,6 +1336,23 @@ body:has(.dashboard-app[data-theme="light"]) {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+.dashboard-app .input-field:focus-visible {
+  border-color: var(--accent) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px var(--accent-soft) !important;
+  caret-color: var(--accent-bright);
+}
+
+.dashboard-app .input-field::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.dashboard-app .input-field::-moz-selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
 .input-field::placeholder {
   color: var(--muted);
 }
@@ -1237,6 +1360,90 @@ body:has(.dashboard-app[data-theme="light"]) {
 .input-field option {
   background: var(--surface);
   color: var(--text);
+}
+
+.quarter-dropdown {
+  position: relative;
+  width: 100%;
+}
+
+.quarter-dropdown-trigger,
+.quarter-dropdown-option {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+.quarter-dropdown-trigger {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-input);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.quarter-dropdown-trigger:hover,
+.quarter-dropdown-trigger.is-open {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.quarter-dropdown-trigger:focus-visible,
+.quarter-dropdown-option:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 2px;
+}
+
+.quarter-dropdown-chevron {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  transform: translateY(-2px);
+  transition: transform 140ms ease;
+}
+
+.quarter-dropdown-trigger.is-open .quarter-dropdown-chevron {
+  transform: translateY(1px) rotate(180deg);
+}
+
+.quarter-dropdown-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 5px);
+  left: 0;
+  width: 100%;
+  overflow: hidden;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+}
+
+.quarter-dropdown-option {
+  min-height: 38px;
+  padding: 8px 9px;
+  border-radius: 7px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.quarter-dropdown-option:hover,
+.quarter-dropdown-option.is-selected {
+  background: var(--accent-soft);
+  color: var(--accent-bright);
 }
 
 .form-field input[type="range"] {
@@ -1340,6 +1547,8 @@ body:has(.dashboard-app[data-theme="light"]) {
 }
 
 .tab-btn {
+  position: relative;
+  isolation: isolate;
   min-height: 43px;
   padding: 0 14px !important;
   border: 0 !important;
@@ -1350,7 +1559,24 @@ body:has(.dashboard-app[data-theme="light"]) {
   font-size: 12px !important;
   font-weight: 650 !important;
   white-space: nowrap;
-  transition: color 140ms ease, border-color 140ms ease;
+  transition: color 180ms ease, border-color 180ms ease;
+}
+
+.tab-btn::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(to top, var(--accent-soft), transparent);
+  content: "";
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 200ms ease;
+}
+
+.tab-btn:hover::before,
+.tab-btn.active::before {
+  transform: scaleY(1);
 }
 
 .tab-btn.active {
