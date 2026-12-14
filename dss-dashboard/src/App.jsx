@@ -33,9 +33,9 @@ const fallbackHistory = {
 export default function Dashboard() {
   const [theme, setTheme] = useState(() => {
     try {
-      return window.localStorage.getItem('crop-outlook-theme') === 'dark' ? 'dark' : 'light';
+      return window.localStorage.getItem('crop-outlook-theme') === 'light' ? 'light' : 'dark';
     } catch {
-      return 'light';
+      return 'dark';
     }
   });
 
@@ -58,6 +58,7 @@ export default function Dashboard() {
     tmax: '31.5',
     tmin: '22.0',
     rh: '84',
+    farmSize: '1.5',
     location: '',
     timestamp: ''
   });
@@ -69,12 +70,19 @@ export default function Dashboard() {
 
   // Navigation State
   const [activeTab, setActiveTab] = useState('overview');
+  const [introFinished, setIntroFinished] = useState(false);
+
+  useEffect(() => {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(() => setIntroFinished(true), prefersReducedMotion ? 450 : 2400);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     try {
       window.localStorage.setItem('crop-outlook-theme', theme);
     } catch {}
-    document.body.style.backgroundColor = theme === 'dark' ? '#111827' : '#f9fafb';
+    document.body.style.backgroundColor = theme === 'dark' ? '#0d0e10' : '#f4f5f7';
     document.body.style.color = theme === 'dark' ? '#f3f4f6' : '#111827';
   }, [theme]);
 
@@ -187,6 +195,7 @@ export default function Dashboard() {
         tmax,
         tmin,
         rh,
+        farmSize,
         location,
         timestamp: currentTime
       });
@@ -213,126 +222,137 @@ export default function Dashboard() {
     });
   }
 
-  const bgCard = theme === 'dark' ? '#1f2937' : '#ffffff';
-  const borderColor = theme === 'dark' ? '#374151' : '#e5e7eb';
+  const bgCard = theme === 'dark' ? '#191b1e' : '#ffffff';
+  const borderColor = theme === 'dark' ? '#303338' : '#e5e7eb';
   const textColor = theme === 'dark' ? '#f3f4f6' : '#111827';
   const textMuted = theme === 'dark' ? '#9ca3af' : '#6b7280';
 
   const activeCropLabel = CROP_OPTIONS.find((c) => c.value === crop)?.shortName || crop;
 
-  return (
-    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', fontFamily: 'system-ui, sans-serif' }}>
-      <style>{`
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-        
-        @media screen {
-          .screen-hidden { display: none !important; }
-          .screen-inline { display: inline !important; }
-          .screen-block { display: block !important; }
-        }
-
-        @media print {
-          @page { margin: 10mm; size: portrait; } 
-          body { 
-            padding: 0 !important; 
-            background: white !important; 
-            color: black !important;
-            height: auto !important;
-            overflow: visible !important;
-            font-size: 11px !important;
-            -webkit-print-color-adjust: exact; 
-            print-color-adjust: exact;
-          }
-          .print-hidden { display: none !important; }
-          .print-inline { display: inline !important; }
-          .print-block { display: block !important; margin-bottom: 12px !important; }
-          .print-avoid-break { page-break-inside: avoid; }
-          .print-force-light-bg { background: #ffffff !important; color: #111827 !important; }
-          .print-force-gray-bg { background: #f3f4f6 !important; color: #111827 !important; }
-          .print-force-border { border: 1px solid #d1d5db !important; }
-          .print-force-text-dark { color: #111827 !important; }
-          .print-force-text-muted { color: #6b7280 !important; }
-          .border-card { 
-            border: 1px solid #d1d5db !important; 
-            padding: 12px !important; 
-            border-radius: 6px !important; 
-            margin-bottom: 12px !important;
-            box-shadow: none !important;
-            background: #ffffff !important;
-          }
-          h2 { font-size: 14px !important; margin-bottom: 8px !important; color: #111827 !important; }
-          p, span, div { line-height: 1.3 !important; }
-        }
-
-        .input-field {
-          width: 100%; padding: 8px 12px; border: 1px solid ${borderColor}; border-radius: 6px;
-          background: ${theme === 'dark' ? '#374151' : '#f9fafb'};
-          color: ${textColor}; margin-top: 4px;
-        }
-        
-        .tab-btn {
-          padding: 8px 16px; font-weight: 600; font-size: 14px; border-bottom: 2px solid transparent;
-          background: none; border-top: none; border-left: none; border-right: none;
-          color: ${textMuted}; cursor: pointer; transition: all 0.2s;
-        }
-        .tab-btn.active { color: #10b981; border-bottom-color: #10b981; }
-        .tab-btn:hover:not(.active) { color: ${textColor}; }
-      `}</style>
-
-      {/* HEADER */}
-      <header className="print-force-light-bg print-force-border" style={{ flex: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px', backgroundColor: bgCard, borderBottom: `1px solid ${borderColor}` }}>
-        <div>
-          <div style={{ fontSize: '11px', fontWeight: 700, color: '#10b981', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Rizal Agriculture — Quarterly Hybrid SARIMA-RF DSS</div>
-          <h1 className="print-force-text-dark" style={{ fontSize: '20px', fontWeight: 800, margin: '4px 0' }}>
-            Crop Yield Prediction and Recommendation <span className="print-hidden">Dashboard</span><span className="screen-hidden print-inline">Report</span>
-          </h1>
-
-          <div className="print-force-text-muted" style={{ fontSize: '13px', color: textMuted, display: 'flex', gap: '16px', flexWrap: 'wrap', marginTop: '4px' }}>
-            {submittedParams.location && (
-              <span>Farm Location: <strong className="print-force-text-dark" style={{ color: textColor }}>{submittedParams.location}</strong></span>
-            )}
-            {submittedParams.timestamp && (
-              <span>Generated on: <strong className="print-force-text-dark" style={{ color: textColor }}>{submittedParams.timestamp}</strong></span>
-            )}
+  if (!introFinished) {
+    return (
+      <main className="intro-screen" aria-label="Crop yield outlook introduction">
+        <div className="intro-glow" aria-hidden="true" />
+        <div className="intro-layout">
+          <div className="intro-copy">
+            <div className="intro-brand">
+              <span className="intro-brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M12 20V10m0 4c-4.5 0-7-2.5-7-7 4.5 0 7 2.5 7 7Zm0-3c0-4.5 2.5-7 7-7 0 4.5-2.5 7-7 7Z" />
+                </svg>
+              </span>
+              <span>Rizal Agriculture <i>·</i> Decision Support</span>
+            </div>
+            <p className="intro-kicker">Quarterly crop intelligence</p>
+            <h1>Plan for a<br /><span>better harvest.</span></h1>
+            <p className="intro-description">
+              Seasonal signals, yield forecasts, and field-ready recommendations—together in one outlook.
+            </p>
+            <div className="intro-loading" role="status" aria-live="polite">
+              <div className="intro-loading-label">
+                <span>Preparing your crop outlook</span>
+                <span className="intro-loading-dots" aria-hidden="true">···</span>
+              </div>
+              <div className="intro-progress" aria-hidden="true"><span /></div>
+            </div>
+          </div>
+          <div className="intro-art" aria-hidden="true">
+            <div className="intro-sun" />
+            <div className="intro-orbit intro-orbit-one" />
+            <div className="intro-orbit intro-orbit-two" />
+            <svg className="intro-chart" viewBox="0 0 560 300" fill="none">
+              <defs>
+                <linearGradient id="intro-gradient" x1="280" y1="43" x2="280" y2="280" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#f97316" stopOpacity=".22" />
+                  <stop offset="1" stopColor="#f97316" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path className="intro-chart-grid" d="M18 60H542M18 120H542M18 180H542M18 240H542" />
+              <path className="intro-chart-area" d="M18 233C55 214 66 212 99 219S150 194 182 198 220 171 251 177 296 137 328 146 366 102 395 118 441 83 464 94 505 54 542 43V280H18V233Z" />
+              <path className="intro-chart-line" d="M18 233C55 214 66 212 99 219S150 194 182 198 220 171 251 177 296 137 328 146 366 102 395 118 441 83 464 94 505 54 542 43" />
+              <circle className="intro-chart-point" cx="542" cy="43" r="6" />
+            </svg>
+            <div className="intro-art-caption"><span /> Yield outlook <b>Q1 — Q4</b></div>
           </div>
         </div>
+        <div className="intro-footer"><span>Built for growers across Rizal Province</span><span>Hybrid SARIMA <i>+</i> Random Forest</span></div>
+      </main>
+    );
+  }
 
-        <div className="print-hidden" style={{ display: 'flex', gap: '12px' }}>
-          <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} style={{ padding: '8px', borderRadius: '6px', border: `1px solid ${borderColor}`, background: 'transparent', color: textColor, cursor: 'pointer' }}>
+  return (
+    <div className="dashboard-app" data-theme={theme}>
+      {/* HEADER */}
+      <header className="dashboard-header print-force-light-bg print-force-border">
+        <div className="brand-lockup">
+          <div className="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 20V10m0 4c-4.5 0-7-2.5-7-7 4.5 0 7 2.5 7 7Zm0-3c0-4.5 2.5-7 7-7 0 4.5-2.5 7-7 7Z" />
+            </svg>
+          </div>
+          <div className="brand-copy">
+            <div className="brand-eyebrow">Rizal Agriculture <span>·</span> Decision Support</div>
+            <h1 className="print-force-text-dark">
+              Crop yield outlook <span className="screen-hidden print-inline">· Forecast report</span>
+            </h1>
+            <p className="header-subtitle">Quarterly forecast <span>·</span> Hybrid SARIMA + Random Forest</p>
+          </div>
+        </div>
+        <div className="header-meta print-force-text-muted">
+          {submittedParams.location && (
+            <span>Farm <strong className="print-force-text-dark">{submittedParams.location}</strong></span>
+          )}
+          {submittedParams.timestamp && (
+            <span>Updated <strong className="print-force-text-dark">{submittedParams.timestamp}</strong></span>
+          )}
+        </div>
+
+        <div className="header-actions print-hidden">
+          <button className="theme-button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
             {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
           </button>
 
           <button
+            className="export-button"
             onClick={handlePrint}
             disabled={!result}
-            style={{
-              padding: '8px 16px',
-              borderRadius: '6px',
-              border: 'none',
-              background: result ? '#10b981' : '#9ca3af',
-              color: 'white',
-              fontWeight: 600,
-              cursor: result ? 'pointer' : 'not-allowed',
-              opacity: result ? 1 : 0.6
-            }}
           >
             Export Report
           </button>
         </div>
       </header>
 
+      {result && (
+        <section className="report-summary print-report-only" aria-label="Forecast input summary">
+          <h2>Forecast inputs</h2>
+          <div className="report-summary-grid">
+            <div><span>Crop</span><strong>{activeCropLabel}</strong></div>
+            <div><span>Forecast quarter</span><strong>Q{submittedParams.targetQuarter}</strong></div>
+            <div><span>Farm area</span><strong>{submittedParams.farmSize} ha</strong></div>
+            <div><span>Farm location</span><strong>{submittedParams.location || 'Not specified'}</strong></div>
+            <div><span>Quarterly rainfall</span><strong>{submittedParams.rainfall} mm</strong></div>
+            <div><span>Temperature range</span><strong>{submittedParams.tmin}–{submittedParams.tmax} °C</strong></div>
+            <div><span>Relative humidity</span><strong>{submittedParams.rh}%</strong></div>
+            <div><span>Generated</span><strong>{submittedParams.timestamp}</strong></div>
+          </div>
+        </section>
+      )}
+
       {/* DASHBOARD BODY */}
-      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+      <div className="dashboard-body">
 
         {/* SIDEBAR INPUTS */}
-        <aside className="print-hidden" style={{ width: '330px', flex: 'none', backgroundColor: bgCard, borderRight: `1px solid ${borderColor}`, padding: '20px 24px', overflowY: 'auto' }}>
-          <h2 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '16px' }}>Simulation Inputs</h2>
+        <aside className="dashboard-sidebar print-hidden">
+          <div className="sidebar-heading">
+            <div>
+              <span className="section-kicker">Set up your outlook</span>
+              <h2>Forecast inputs</h2>
+            </div>
+            <span className="step-badge">01</span>
+          </div>
+          <p className="sidebar-description">Adjust the crop and seasonal conditions for your farm.</p>
 
-          <div style={{ marginBottom: '14px' }}>
+          <div className="form-field">
             <label style={{ fontSize: '13px', fontWeight: 600 }}>Target Crop</label>
             <select className="input-field" value={crop} onChange={handleCropChange}>
               {CROP_OPTIONS.map((opt) => (
@@ -341,7 +361,7 @@ export default function Dashboard() {
             </select>
           </div>
 
-          <div style={{ marginBottom: '14px' }}>
+          <div className="form-field">
             <label style={{ fontSize: '13px', fontWeight: 600 }}>Target Forecast Quarter</label>
             <select className="input-field" value={targetQuarter} onChange={(e) => setTargetQuarter(Number(e.target.value))}>
               <option value={1}>Q1 (Jan – Mar | Amihan / Dry)</option>
@@ -351,21 +371,21 @@ export default function Dashboard() {
             </select>
           </div>
 
-          <div style={{ marginBottom: '14px' }}>
+          <div className="form-field">
             <label style={{ fontSize: '13px', fontWeight: 600 }}>Farm Name / Location</label>
             <input type="text" placeholder="e.g. Brgy. Ampid, San Mateo" className="input-field" value={location} onChange={(e) => setLocation(e.target.value)} />
           </div>
 
-          <div style={{ marginBottom: '14px' }}>
+          <div className="form-field">
             <label style={{ fontSize: '13px', fontWeight: 600 }}>Farm Area (Hectares)</label>
             <input type="number" step="0.1" className="input-field" value={farmSize} onChange={handleLimitedInput(setFarmSize, 6)} />
           </div>
 
           {/* RAINFALL INPUT */}
-          <div style={{ marginBottom: '14px' }}>
+          <div className="form-field rainfall-field">
             <label style={{ fontSize: '13px', fontWeight: 600 }}>Quarterly Rainfall (mm)</label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
-              <input type="range" min="50" max="2500" step="10" value={Number(rainfall) || 0} onChange={handleLimitedInput(setRainfall, 4)} style={{ flex: 1 }} />
+              <input aria-label="Quarterly rainfall slider" type="range" min="50" max="2500" step="10" value={Number(rainfall) || 0} onChange={handleLimitedInput(setRainfall, 4)} style={{ flex: 1 }} />
               <input type="number" className="input-field" value={rainfall} onChange={handleLimitedInput(setRainfall, 4)} style={{ width: '80px', marginTop: 0 }} />
             </div>
             <div style={{ fontSize: '11px', color: textMuted, marginTop: '4px', lineHeight: '1.35' }}>
@@ -374,7 +394,7 @@ export default function Dashboard() {
           </div>
 
           {/* TMAX & TMIN INPUTS */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '14px' }}>
+          <div className="form-field temperature-fields" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '14px' }}>
             <div>
               <label style={{ fontSize: '13px', fontWeight: 600 }}>Max Temp (°C)</label>
               <input type="number" step="0.1" className="input-field" value={tmax} onChange={handleLimitedInput(setTmax, 4)} />
@@ -386,42 +406,46 @@ export default function Dashboard() {
           </div>
 
           {/* RELATIVE HUMIDITY */}
-          <div style={{ marginBottom: '18px' }}>
+          <div className="form-field humidity-field">
             <label style={{ fontSize: '13px', fontWeight: 600 }}>Relative Humidity (%)</label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
-              <input type="range" min="50" max="100" step="1" value={Number(rh) || 0} onChange={handleLimitedInput(setRh, 3)} style={{ flex: 1 }} />
+              <input aria-label="Relative humidity slider" type="range" min="50" max="100" step="1" value={Number(rh) || 0} onChange={handleLimitedInput(setRh, 3)} style={{ flex: 1 }} />
               <input type="number" className="input-field" value={rh} onChange={handleLimitedInput(setRh, 3)} style={{ width: '80px', marginTop: 0 }} />
             </div>
           </div>
 
-          {errorMsg && <div style={{ color: '#ef4444', fontSize: '13px', marginBottom: '12px', padding: '8px', background: '#fef2f2', borderRadius: '6px' }}>{errorMsg}</div>}
+          {errorMsg && <div className="error-message" role="alert">{errorMsg}</div>}
 
-          <button onClick={handleForecast} disabled={isLoading} style={{ width: '100%', padding: '12px', borderRadius: '6px', border: 'none', background: isLoading ? '#9ca3af' : '#10b981', color: 'white', fontWeight: 700, cursor: isLoading ? 'not-allowed' : 'pointer' }}>
+          <button className="forecast-button" onClick={handleForecast} disabled={isLoading} aria-busy={isLoading}>
             {isLoading ? 'Running Hybrid Model...' : 'Run Quarterly Forecast'}
           </button>
         </aside>
 
         {/* MAIN CONTENT AREA */}
-        <main className="print-force-light-bg" style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '24px', overflow: 'hidden', position: 'relative' }}>
+        <main className="dashboard-main print-force-light-bg">
 
           {/* TABS NAVIGATION */}
-          <nav className="print-hidden" style={{ flex: 'none', display: 'flex', gap: '16px', borderBottom: `1px solid ${borderColor}`, marginBottom: '20px' }}>
-            <button className={`tab-btn ${activeTab === 'overview' ? 'active' : ''}`} onClick={() => setActiveTab('overview')}>
+          <nav className="dashboard-tabs print-hidden" aria-label="Forecast views">
+            <button aria-pressed={activeTab === 'overview'} className={`tab-btn ${activeTab === 'overview' ? 'active' : ''}`} onClick={() => setActiveTab('overview')}>
               Forecast & Metrics
             </button>
-            <button className={`tab-btn ${activeTab === 'interventions' ? 'active' : ''}`} onClick={() => setActiveTab('interventions')}>
+            <button aria-pressed={activeTab === 'interventions'} className={`tab-btn ${activeTab === 'interventions' ? 'active' : ''}`} onClick={() => setActiveTab('interventions')}>
               Agronomic Interventions
             </button>
-            <button className={`tab-btn ${activeTab === 'suitability' ? 'active' : ''}`} onClick={() => setActiveTab('suitability')}>
+            <button aria-pressed={activeTab === 'suitability'} className={`tab-btn ${activeTab === 'suitability' ? 'active' : ''}`} onClick={() => setActiveTab('suitability')}>
               Crop Suitability
             </button>
           </nav>
 
-          <div style={{ flex: 1, overflowY: 'auto', paddingRight: '8px' }}>
+          <div className="dashboard-content">
 
             {!result && !isLoading && (
-              <div className="print-hidden" style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: textMuted }}>
-                Configure quarterly agro-climatic inputs on the left panel and click "Run Quarterly Forecast".
+              <div className="empty-state print-hidden">
+                <div className="empty-state-icon" aria-hidden="true">↗</div>
+                <span className="section-kicker">Ready when you are</span>
+                <h2>Your next harvest starts here</h2>
+                <p>Set your crop and local conditions, then run a forecast to explore expected yield and practical field recommendations.</p>
+                <div className="empty-state-note"><span className="status-dot" /> Historical crop data is available</div>
               </div>
             )}
 
@@ -430,13 +454,13 @@ export default function Dashboard() {
               <div className={`border-card print-block print-avoid-break print-force-light-bg print-force-border ${activeTab === 'overview' ? 'screen-block' : 'screen-hidden'}`} style={{ background: bgCard, padding: '20px', borderRadius: '12px', border: `1px solid ${borderColor}`, marginBottom: '20px' }}>
 
                 <h2 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '16px' }}>
-                  Yield Forecast for <span style={{ color: '#10b981', padding: '2px 8px', background: 'rgba(16,185,129,0.1)', borderRadius: '4px' }}>{activeCropLabel}</span> ({result.target_quarter})
+                  Yield Forecast for <span style={{ color: '#f97316', padding: '2px 8px', background: 'rgba(249,115,22,0.12)', borderRadius: '4px' }}>{activeCropLabel}</span> ({result.target_quarter})
                 </h2>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px', marginBottom: '16px' }}>
                   <div className="print-force-gray-bg" style={{ padding: '12px', background: theme === 'dark' ? '#374151' : '#f3f4f6', borderRadius: '8px' }}>
                     <div className="print-force-text-muted" style={{ fontSize: '12px', color: textMuted, fontWeight: 600 }}>Hybrid Yield (MT/ha)</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#10b981' }}>{result.hybrid_forecast_yield_mt_ha}</div>
+                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#f97316' }}>{result.hybrid_forecast_yield_mt_ha}</div>
                   </div>
                   <div className="print-force-gray-bg" style={{ padding: '12px', background: theme === 'dark' ? '#374151' : '#f3f4f6', borderRadius: '8px' }}>
                     <div className="print-force-text-muted" style={{ fontSize: '12px', color: textMuted, fontWeight: 600 }}>SARIMA Baseline / RF Adj.</div>
@@ -448,12 +472,12 @@ export default function Dashboard() {
                     </div>
                   </div>
                   <div className="print-force-gray-bg" style={{ padding: '12px', background: theme === 'dark' ? '#374151' : '#f3f4f6', borderRadius: '8px' }}>
-                    <div className="print-force-text-muted" style={{ fontSize: '12px', color: textMuted, fontWeight: 600 }}>Est. Total Harvest ({farmSize} ha)</div>
+                    <div className="print-force-text-muted" style={{ fontSize: '12px', color: textMuted, fontWeight: 600 }}>Est. Total Harvest ({submittedParams.farmSize} ha)</div>
                     <div className="print-force-text-dark" style={{ fontSize: '26px', fontWeight: 800, color: textColor }}>{result.estimated_total_volume_mt} <span style={{ fontSize: '14px' }}>MT</span></div>
                   </div>
                 </div>
 
-                <div className="print-hidden" style={{ marginBottom: '16px', display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '13px', padding: '10px', background: 'rgba(16, 185, 129, 0.1)', borderRadius: '8px', color: theme === 'dark' ? '#a7f3d0' : '#065f46' }}>
+                <div className="accuracy-strip" style={{ marginBottom: '16px', display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '13px', padding: '10px', background: 'rgba(249, 115, 22, 0.1)', borderRadius: '8px', color: theme === 'dark' ? '#fed7aa' : '#9a3412' }}>
                   <strong>Out-of-Sample Test Accuracy (75/25 Split):</strong>
                   <span>R²: {result.evaluation_metrics.hybrid_r2}</span> |
                   <span>Hybrid RMSE: {result.evaluation_metrics.hybrid_rmse}</span> |
@@ -461,7 +485,7 @@ export default function Dashboard() {
                   <span>MAE: {result.evaluation_metrics.hybrid_mae}</span>
                 </div>
 
-                <div className="print-hidden" style={{ height: '270px', width: '100%', marginTop: '16px' }}>
+                <div className="forecast-chart" style={{ height: '270px', width: '100%', marginTop: '16px' }}>
                   <h3 style={{ fontSize: '14px', fontWeight: 600, marginBottom: '12px', color: textMuted }}>Quarterly Yield Trajectory (MT/ha)</h3>
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={displayChartData} margin={{ top: 5, right: 30, left: 0, bottom: 5 }}>
@@ -471,7 +495,7 @@ export default function Dashboard() {
                       <Tooltip contentStyle={{ backgroundColor: bgCard, borderColor: borderColor, color: textColor }} />
                       <Legend wrapperStyle={{ paddingTop: '10px' }} />
                       <Line type="monotone" dataKey="actual" stroke={textMuted} strokeWidth={3} name="Actual (PSA Quarterly)" dot={{ r: 4 }} />
-                      <Line type="monotone" dataKey="forecast" stroke="#10b981" strokeWidth={3} strokeDasharray="5 5" name="Hybrid SARIMA-RF Forecast" dot={{ r: 5 }} />
+                      <Line type="monotone" dataKey="forecast" stroke="#f97316" strokeWidth={3} strokeDasharray="5 5" name="Hybrid SARIMA-RF Forecast" dot={{ r: 5 }} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -484,8 +508,8 @@ export default function Dashboard() {
                 <h2 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '16px' }}>DA-ACAP Field Recommendations for {activeCropLabel} ({result.target_quarter})</h2>
 
                 {VARIETY_MAP[crop] && (
-                  <div style={{ marginBottom: '16px', padding: '12px', backgroundColor: 'rgba(16, 185, 129, 0.1)', border: '1px solid #10b981', borderRadius: '8px' }}>
-                    <strong style={{ color: theme === 'dark' ? '#a7f3d0' : '#065f46' }}>Recommended PSB/NSIC Varieties: </strong>
+                  <div className="variety-callout" style={{ marginBottom: '16px', padding: '12px', backgroundColor: 'rgba(249, 115, 22, 0.1)', border: '1px solid #f97316', borderRadius: '8px' }}>
+                    <strong style={{ color: theme === 'dark' ? '#fed7aa' : '#9a3412' }}>Recommended PSB/NSIC Varieties: </strong>
                     <span className="print-force-text-dark" style={{ color: textColor }}>{VARIETY_MAP[crop].join(', ')}</span>
                   </div>
                 )}
@@ -526,15 +550,15 @@ export default function Dashboard() {
                     <div key={item.cropValue} className="print-force-border" style={{
                       padding: '12px',
                       borderRadius: '8px',
-                      border: index === 0 ? '2px solid #059669' : `1px solid ${borderColor}`,
-                      background: index === 0 ? '#10b981' : 'transparent',
+                      border: index === 0 ? '2px solid #f97316' : `1px solid ${borderColor}`,
+                      background: index === 0 ? '#e85d04' : 'transparent',
                       color: index === 0 ? '#ffffff' : textColor,
                       WebkitPrintColorAdjust: 'exact',
                       printColorAdjust: 'exact'
                     }}>
-                      <div className={index === 0 ? '' : 'print-force-text-muted'} style={{ fontSize: '11px', fontWeight: 700, color: index === 0 ? '#ecfdf5' : textMuted, textTransform: 'uppercase', marginBottom: '4px' }}>Rank {index + 1}</div>
+                      <div className={index === 0 ? '' : 'print-force-text-muted'} style={{ fontSize: '11px', fontWeight: 700, color: index === 0 ? '#fff7ed' : textMuted, textTransform: 'uppercase', marginBottom: '4px' }}>Rank {index + 1}</div>
                       <div className={index === 0 ? '' : 'print-force-text-dark'} style={{ fontSize: '18px', fontWeight: 800, marginBottom: '4px' }}>{item.crop}</div>
-                      <div style={{ fontSize: '13px', fontWeight: 600, color: index === 0 ? '#ecfdf5' : '#10b981' }}>
+                      <div style={{ fontSize: '13px', fontWeight: 600, color: index === 0 ? '#fff7ed' : '#f97316' }}>
                         {item.health_score}% Relative Yield ({item.projected_yield} MT/ha)
                       </div>
                     </div>
