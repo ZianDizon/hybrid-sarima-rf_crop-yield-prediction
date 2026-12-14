@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
 const API_BASE = 'http://localhost:8000';
@@ -7,6 +7,13 @@ const CROP_OPTIONS = [
   { value: 'Cassava, fresh tubers', label: 'Cassava (Kamoteng Kahoy)', shortName: 'Cassava' },
   { value: 'Banana [Saba]', label: 'Banana (Saba)', shortName: 'Banana [Saba]' },
   { value: 'Camote [Sweet potato]', label: 'Camote (Sweet Potato)', shortName: 'Camote' }
+];
+
+const QUARTER_OPTIONS = [
+  { value: 1, label: 'Q1 (Jan – Mar | Amihan / Dry)' },
+  { value: 2, label: 'Q2 (Apr – Jun | Summer / Transition)' },
+  { value: 3, label: 'Q3 (Jul – Sep | Habagat / Wet)' },
+  { value: 4, label: 'Q4 (Oct – Dec | Late Wet / Amihan)' }
 ];
 
 const VARIETY_MAP = {
@@ -48,6 +55,8 @@ export default function Dashboard() {
   const [rh, setRh] = useState('84');
   const [farmSize, setFarmSize] = useState('1.5');
   const [location, setLocation] = useState('');
+  const [isQuarterMenuOpen, setIsQuarterMenuOpen] = useState(false);
+  const quarterMenuRef = useRef(null);
 
   // Results
   const [result, setResult] = useState(null);
@@ -87,6 +96,17 @@ export default function Dashboard() {
   }, [theme]);
 
   useEffect(() => {
+    const closeQuarterMenu = (event) => {
+      if (quarterMenuRef.current && !quarterMenuRef.current.contains(event.target)) {
+        setIsQuarterMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', closeQuarterMenu);
+    return () => document.removeEventListener('mousedown', closeQuarterMenu);
+  }, []);
+
+  useEffect(() => {
     const fetchHistory = async () => {
       try {
         const res = await fetch(`${API_BASE}/history/${encodeURIComponent(crop)}`);
@@ -109,8 +129,8 @@ export default function Dashboard() {
     fetchHistory();
   }, [crop]);
 
-  const handleCropChange = (e) => {
-    setCrop(e.target.value);
+  const handleCropChange = (nextCrop) => {
+    setCrop(nextCrop);
     setResult(null);
     setRecommendation(null);
   };
@@ -311,16 +331,21 @@ export default function Dashboard() {
           <button className="theme-button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
             {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
           </button>
-
-          <button
-            className="export-button"
-            onClick={handlePrint}
-            disabled={!result}
-          >
-            Export Report
-          </button>
         </div>
       </header>
+
+      <button
+        className="export-button export-floating print-hidden"
+        onClick={handlePrint}
+        disabled={!result}
+        aria-label="Export report"
+        title={result ? 'Export report' : 'Run a forecast before exporting'}
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+          <path d="M7 14h10v7H7zM17 11h.01" />
+        </svg>
+      </button>
 
       {result && (
         <section className="report-summary print-report-only" aria-label="Forecast input summary">
@@ -352,23 +377,57 @@ export default function Dashboard() {
           </div>
           <p className="sidebar-description">Adjust the crop and seasonal conditions for your farm.</p>
 
-          <div className="form-field">
-            <label style={{ fontSize: '13px', fontWeight: 600 }}>Target Crop</label>
-            <select className="input-field" value={crop} onChange={handleCropChange}>
-              {CROP_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
+          <div className="form-field crop-field">
+            <span className="field-control-label">Target Crop</span>
+            <div className="crop-picker" role="group" aria-label="Select target crop">
+              {CROP_OPTIONS.map((opt, index) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className={`crop-option ${crop === opt.value ? 'is-selected' : ''}`}
+                  aria-pressed={crop === opt.value}
+                  onClick={() => handleCropChange(opt.value)}
+                >
+                  <span className="crop-option-icon" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                  <span className="crop-option-name">{opt.shortName}</span>
+                </button>
               ))}
-            </select>
+            </div>
           </div>
 
           <div className="form-field">
             <label style={{ fontSize: '13px', fontWeight: 600 }}>Target Forecast Quarter</label>
-            <select className="input-field" value={targetQuarter} onChange={(e) => setTargetQuarter(Number(e.target.value))}>
-              <option value={1}>Q1 (Jan – Mar | Amihan / Dry)</option>
-              <option value={2}>Q2 (Apr – Jun | Summer / Transition)</option>
-              <option value={3}>Q3 (Jul – Sep | Habagat / Wet)</option>
-              <option value={4}>Q4 (Oct – Dec | Late Wet / Amihan)</option>
-            </select>
+            <div className="quarter-dropdown" ref={quarterMenuRef}>
+              <button
+                type="button"
+                className={`quarter-dropdown-trigger ${isQuarterMenuOpen ? 'is-open' : ''}`}
+                aria-haspopup="listbox"
+                aria-expanded={isQuarterMenuOpen}
+                onClick={() => setIsQuarterMenuOpen((open) => !open)}
+              >
+                <span>{QUARTER_OPTIONS.find((quarter) => quarter.value === targetQuarter)?.label}</span>
+                <span className="quarter-dropdown-chevron" aria-hidden="true">⌄</span>
+              </button>
+              {isQuarterMenuOpen && (
+                <div className="quarter-dropdown-menu" role="listbox" aria-label="Target forecast quarter">
+                  {QUARTER_OPTIONS.map((quarter) => (
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={targetQuarter === quarter.value}
+                      key={quarter.value}
+                      className={`quarter-dropdown-option ${targetQuarter === quarter.value ? 'is-selected' : ''}`}
+                      onClick={() => {
+                        setTargetQuarter(quarter.value);
+                        setIsQuarterMenuOpen(false);
+                      }}
+                    >
+                      {quarter.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="form-field">
