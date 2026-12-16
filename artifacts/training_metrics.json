@@ -1,0 +1,39 @@
+{
+  "source_csv": "Rizal_Quarterly_Trio_Data.csv",
+  "weather_source": "local quarterly station aggregates + Open-Meteo ERA5 daily history",
+  "station": {
+    "name": "PAGASA Tanay, Rizal",
+    "latitude": 14.5814,
+    "longitude": 121.3693
+  },
+  "split_protocol": "chronological holdout; most recent 25% of quarters per crop",
+  "metrics": {
+    "Cassava, fresh tubers": {
+      "rmse": 0.8951,
+      "mae": 0.6022,
+      "mape": 9.571,
+      "r2": 0.9812,
+      "sarima_rmse": 0.9657,
+      "train_quarters": 45,
+      "test_quarters": 15
+    },
+    "Banana [Saba]": {
+      "rmse": 0.3562,
+      "mae": 0.2828,
+      "mape": 21.6456,
+      "r2": 0.6609,
+      "sarima_rmse": 0.3349,
+      "train_quarters": 45,
+      "test_quarters": 15
+    },
+    "Camote [Sweet potato]": {
+      "rmse": 4.7998,
+      "mae": 2.8648,
+      "mape": 25.773,
+      "r2": 0.3317,
+      "sarima_rmse": 4.8256,
+      "train_quarters": 45,
+      "test_quarters": 15
+    }
+  }
+}

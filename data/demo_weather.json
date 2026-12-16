@@ -1,0 +1,33 @@
+{
+  "mode": "demo",
+  "is_demo": true,
+  "reason": "Bundled thesis-defense fallback weather scenario.",
+  "current": {
+    "temperature": 29.4,
+    "relative_humidity": 78.0,
+    "precipitation": 0.0,
+    "wind_speed": 7.2
+  },
+  "weather_features": {
+    "RAINFALL": 450.0,
+    "TMAX": 31.5,
+    "TMIN": 22.0,
+    "TMEAN": 26.0,
+    "RH": 84.0,
+    "GDD": 1450.0,
+    "HEAT_STRESS_DAYS": 0.0,
+    "SOIL_MOISTURE": 0.25,
+    "ET0": 280.0,
+    "SOLAR_RADIATION": 1200.0
+  },
+  "daily_template": {
+    "tmax": 31.5,
+    "tmin": 22.0,
+    "tmean": 26.0,
+    "rainfall": 5.0,
+    "rh": 84.0,
+    "soil_moisture": 0.25,
+    "et0": 3.1,
+    "solar_radiation": 13.3
+  }
+}
