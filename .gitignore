@@ -7,3 +7,5 @@ __pycache__/
 # React junk (we will ignore node_modules globally or per folder)
 dss-dashboard/node_modules/
 dss-dashboard/dist/
+
+# Keep artifacts/ tracked: the deployed inference service loads models from it.

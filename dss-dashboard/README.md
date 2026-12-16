@@ -1,16 +1,12 @@
-# React + Vite
+# Crop Outlook Dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The React/Vite dashboard talks to the FastAPI service described in the
+repository-root `README.md`. Run `npm install` once, then `npm run dev`. Configure
+`VITE_API_BASE` at build time when the backend is not at
+`http://localhost:8000`.
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+The default view loads the live/seasonal outlook and server-ranked crop yields.
+Choose **What-If Scenario** to enter rainfall, temperatures, humidity, and soil
+moisture manually; this submits a separate scenario request and leaves the live
+outlook untouched. Demo-fallback and partial-provider states are labeled in the
+dashboard.

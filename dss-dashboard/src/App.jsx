@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
-const API_BASE = 'http://localhost:8000';
+const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000';
 
 const CROP_OPTIONS = [
   { value: 'Cassava, fresh tubers', label: 'Cassava (Kamoteng Kahoy)', shortName: 'Cassava' },
@@ -53,8 +53,10 @@ export default function Dashboard() {
   const [tmax, setTmax] = useState('31.5');
   const [tmin, setTmin] = useState('22.0');
   const [rh, setRh] = useState('84');
+  const [soilMoisture, setSoilMoisture] = useState('0.25');
   const [farmSize, setFarmSize] = useState('1.5');
-  const [location, setLocation] = useState('');
+  const [location, setLocation] = useState('Tanay, Rizal');
+  const [inputMode, setInputMode] = useState('live');
   const [isQuarterMenuOpen, setIsQuarterMenuOpen] = useState(false);
   const quarterMenuRef = useRef(null);
 
@@ -68,7 +70,7 @@ export default function Dashboard() {
     tmin: '22.0',
     rh: '84',
     farmSize: '1.5',
-    location: '',
+    location: 'Tanay, Rizal',
     timestamp: ''
   });
 
@@ -76,6 +78,7 @@ export default function Dashboard() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [historicalData, setHistoricalData] = useState([]);
+  const [liveOutlook, setLiveOutlook] = useState(null);
 
   // Navigation State
   const [activeTab, setActiveTab] = useState('overview');
@@ -135,12 +138,83 @@ export default function Dashboard() {
     setRecommendation(null);
   };
 
+  const loadLiveForecast = useCallback(async () => {
+    setErrorMsg('');
+    setIsLoading(true);
+    try {
+      const params = new URLSearchParams({
+        target_quarter: String(targetQuarter),
+        area_ha: String(Number(farmSize) || 1)
+      });
+      const response = await fetch(`${API_BASE}/forecast?${params}`);
+      if (!response.ok) throw new Error(`Forecast service returned ${response.status}`);
+      const data = await response.json();
+      const outlook = data.outlook;
+      const features = outlook.weather_features;
+      const selected = data.ranked_crops.find((item) => item.crop === crop);
+      if (!selected) throw new Error(`No forecast was returned for ${crop}`);
+      const currentTime = new Date().toLocaleString('en-PH', {
+        dateStyle: 'medium',
+        timeStyle: 'short'
+      });
+
+      setLiveOutlook(outlook);
+      setResult(selected);
+      setRecommendation(data.ranked_crops.map((item) => ({
+        cropValue: item.crop,
+        crop: CROP_OPTIONS.find((option) => option.value === item.crop)?.shortName || item.crop,
+        health_score: item.health_score,
+        projected_yield: item.hybrid_forecast_yield_mt_ha
+      })));
+      setRainfall(String(Number(features.RAINFALL.toFixed(1))));
+      setTmax(String(Number(features.TMAX.toFixed(1))));
+      setTmin(String(Number(features.TMIN.toFixed(1))));
+      setRh(String(Number(features.RH.toFixed(1))));
+      setSoilMoisture(String(Number(features.SOIL_MOISTURE.toFixed(2))));
+      setSubmittedParams((previous) => ({
+        ...previous,
+        targetQuarter: Number(targetQuarter),
+        rainfall: String(Number(features.RAINFALL.toFixed(1))),
+        tmax: String(Number(features.TMAX.toFixed(1))),
+        tmin: String(Number(features.TMIN.toFixed(1))),
+        rh: String(Number(features.RH.toFixed(1))),
+        farmSize,
+        location: previous.location.trim() || 'Tanay, Rizal',
+        timestamp: currentTime
+      }));
+    } catch (error) {
+      console.error('Forecast API error', error);
+      setErrorMsg('Live outlook is unavailable. Check the backend connection or use Manual Weather Simulation after the API is reachable.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [crop, farmSize, targetQuarter]);
+
+  useEffect(() => {
+    if (inputMode !== 'live') return undefined;
+    const timer = window.setTimeout(() => loadLiveForecast(), 0);
+    return () => window.clearTimeout(timer);
+  }, [inputMode, loadLiveForecast]);
+
   const handleLimitedInput = (setter, maxLength) => (e) => {
     const val = e.target.value;
     if (val.length <= maxLength) setter(val);
   };
 
+  const handleLocationChange = (event) => {
+    const nextLocation = event.target.value;
+    setLocation(nextLocation);
+    setSubmittedParams((previous) => ({
+      ...previous,
+      location: nextLocation
+    }));
+  };
+
   const handleForecast = async () => {
+    if (inputMode === 'live') {
+      await loadLiveForecast();
+      return;
+    }
     if (rainfall === '' || tmax === '' || tmin === '' || rh === '' || farmSize === '') {
       setErrorMsg('Please fill in all required numerical fields.');
       return;
@@ -150,57 +224,33 @@ export default function Dashboard() {
     setIsLoading(true);
 
     const basePayload = {
+      crop,
       target_quarter: Number(targetQuarter),
       rainfall: Number(rainfall),
       tmax: Number(tmax),
       tmin: Number(tmin),
       rh: Number(rh),
-      area_ha: Number(farmSize)
+      area_ha: Number(farmSize),
+      soil_moisture: soilMoisture === '' ? null : Number(soilMoisture)
     };
-
     try {
-      // Run predictions for all 3 crops concurrently so both the active forecast
-      // and the Crop Suitability ranking tab stay synced with the backend
-      const responses = await Promise.all(
-        CROP_OPTIONS.map(async (opt) => {
-          const [predRes, histRes] = await Promise.all([
-            fetch(`${API_BASE}/predict`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ ...basePayload, crop: opt.value })
-            }),
-            fetch(`${API_BASE}/history/${encodeURIComponent(opt.value)}`)
-          ]);
-
-          if (!predRes.ok) throw new Error(`Prediction failed for ${opt.value}`);
-          const predData = await predRes.json();
-
-          let avgYield = predData.hybrid_forecast_yield_mt_ha || 1;
-          if (histRes.ok) {
-            const histData = await histRes.json();
-            if (histData?.records?.length) {
-              const sum = histData.records.reduce((acc, r) => acc + r.Yield_MT_per_Ha, 0);
-              avgYield = sum / histData.records.length;
-            }
-          }
-
-          const healthScore = Math.min(
-            125,
-            Math.max(40, Math.round((predData.hybrid_forecast_yield_mt_ha / avgYield) * 100))
-          );
-
-          return {
-            cropValue: opt.value,
-            crop: opt.shortName,
-            predData,
-            health_score: healthScore,
-            projected_yield: predData.hybrid_forecast_yield_mt_ha
-          };
-        })
-      );
-
-      const selectedOutcome = responses.find((r) => r.cropValue === crop)?.predData;
-      const rankedSuitability = [...responses].sort((a, b) => b.health_score - a.health_score);
+      const response = await fetch(`${API_BASE}/scenario`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(basePayload)
+      });
+      if (!response.ok) {
+        const detail = await response.json().catch(() => ({}));
+        throw new Error(detail.detail || `Scenario service returned ${response.status}`);
+      }
+      const scenario = await response.json();
+      const selectedOutcome = scenario.selected_forecast;
+      const rankedSuitability = scenario.ranked_crops.map((item) => ({
+        cropValue: item.crop,
+        crop: CROP_OPTIONS.find((option) => option.value === item.crop)?.shortName || item.crop,
+        health_score: item.health_score,
+        projected_yield: item.hybrid_forecast_yield_mt_ha
+      }));
 
       const currentTime = new Date().toLocaleString('en-PH', {
         dateStyle: 'medium',
@@ -215,14 +265,15 @@ export default function Dashboard() {
         tmax,
         tmin,
         rh,
+        soilMoisture,
         farmSize,
         location,
         timestamp: currentTime
       });
       setActiveTab('overview');
     } catch (error) {
-      console.error('Backend connection error', error);
-      setErrorMsg('Backend API is not responding. Ensure uvicorn main:app --port 8000 is running.');
+      console.error('What-if scenario error', error);
+      setErrorMsg(error.message || 'Scenario service is unavailable. Ensure the backend is running.');
     } finally {
       setIsLoading(false);
     }
@@ -248,6 +299,18 @@ export default function Dashboard() {
   const textMuted = theme === 'dark' ? '#9ca3af' : '#6b7280';
 
   const activeCropLabel = CROP_OPTIONS.find((c) => c.value === crop)?.shortName || crop;
+  const liveWeatherSourceLabel = liveOutlook?.is_demo
+    ? 'Demo Fallback'
+    : liveOutlook?.sources?.includes('OpenWeatherMap')
+      ? 'Open-Meteo + OpenWeatherMap Live'
+      : 'Open-Meteo Live';
+  const visibleWeatherNotes = (liveOutlook?.source_notes || []).filter((note) => {
+    const normalizedNote = note.toLowerCase();
+    return !(
+      normalizedNote.includes('openweathermap')
+      && (normalizedNote.includes('not configured') || normalizedNote.includes('skipped'))
+    );
+  });
 
   if (!introFinished) {
     return (
@@ -376,6 +439,20 @@ export default function Dashboard() {
             <span className="step-badge">01</span>
           </div>
           <p className="sidebar-description">Adjust the crop and seasonal conditions for your farm.</p>
+          <div className="forecast-mode-switch" role="group" aria-label="Forecast mode">
+            <button type="button" className={inputMode === 'live' ? 'is-selected' : ''} aria-pressed={inputMode === 'live'} onClick={() => setInputMode('live')}>
+              Live outlook
+            </button>
+            <button type="button" className={inputMode === 'scenario' ? 'is-selected' : ''} aria-pressed={inputMode === 'scenario'} onClick={() => setInputMode('scenario')}>
+              Manual Weather Simulation
+            </button>
+          </div>
+          {inputMode === 'live' && (
+            <p className="mode-description">Weather outlook, crop ranking, and advice are loaded from the API by default.</p>
+          )}
+          {inputMode === 'scenario' && (
+            <p className="mode-description">Edit the weather values below to simulate conditions; this does not change the live outlook.</p>
+          )}
 
           <div className="form-field crop-field">
             <span className="field-control-label">Target Crop</span>
@@ -431,8 +508,17 @@ export default function Dashboard() {
           </div>
 
           <div className="form-field">
-            <label style={{ fontSize: '13px', fontWeight: 600 }}>Farm Name / Location</label>
-            <input type="text" placeholder="e.g. Brgy. Ampid, San Mateo" className="input-field" value={location} onChange={(e) => setLocation(e.target.value)} />
+            <label htmlFor="farm-location" className="location-field-label">
+              <span>Farm Name / Location</span>
+              <span className="location-edit-hint">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="m10.9 2.1 3 3M2 14l3.2-.7 8-8a1.4 1.4 0 0 0-2-2l-8 8L2 14Z" />
+                </svg>
+                Edit
+              </span>
+            </label>
+            <input id="farm-location" type="text" placeholder="Tanay, Rizal" className="input-field" value={location} onChange={handleLocationChange} />
+            <small className="location-field-hint">Click the field to customize your farm location.</small>
           </div>
 
           <div className="form-field">
@@ -440,7 +526,34 @@ export default function Dashboard() {
             <input type="number" step="0.1" className="input-field" value={farmSize} onChange={handleLimitedInput(setFarmSize, 6)} />
           </div>
 
-          {/* RAINFALL INPUT */}
+          {inputMode === 'live' && liveOutlook?.weather_features && (
+            <section className="live-weather-card" aria-label="Live weather metrics used by the forecast">
+              <div className="live-weather-card-heading">
+                <div>
+                  <span className="section-kicker">Automatic outlook</span>
+                  <h3>Weather used by model</h3>
+                </div>
+                <div className="live-weather-badges">
+                  <span className="live-weather-quarter">{liveOutlook.target_quarter}</span>
+                  <span className={`live-weather-source ${liveOutlook.is_demo ? 'is-demo' : ''}`}>
+                    {liveWeatherSourceLabel}
+                  </span>
+                </div>
+              </div>
+              <p>Projected quarterly features sent to the yield forecast.</p>
+              <dl className="live-weather-metrics">
+                <div><dt>Rainfall</dt><dd>{liveOutlook.weather_features.RAINFALL.toFixed(1)} <span>mm</span></dd></div>
+                <div><dt>Max temperature</dt><dd>{liveOutlook.weather_features.TMAX.toFixed(1)} <span>°C</span></dd></div>
+                <div><dt>Min temperature</dt><dd>{liveOutlook.weather_features.TMIN.toFixed(1)} <span>°C</span></dd></div>
+                <div><dt>Mean temperature</dt><dd>{liveOutlook.weather_features.TMEAN.toFixed(1)} <span>°C</span></dd></div>
+                <div><dt>Relative humidity</dt><dd>{liveOutlook.weather_features.RH.toFixed(1)} <span>%</span></dd></div>
+              </dl>
+              <small>Values shown are the projected quarterly features supplied to the model.</small>
+            </section>
+          )}
+
+          {inputMode === 'scenario' && (
+            <>
           <div className="form-field rainfall-field">
             <label style={{ fontSize: '13px', fontWeight: 600 }}>Quarterly Rainfall (mm)</label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
@@ -472,16 +585,47 @@ export default function Dashboard() {
               <input type="number" className="input-field" value={rh} onChange={handleLimitedInput(setRh, 3)} style={{ width: '80px', marginTop: 0 }} />
             </div>
           </div>
+          <div className="form-field">
+            <label style={{ fontSize: '13px', fontWeight: 600 }}>Soil Moisture (m³/m³)</label>
+            <input aria-label="Soil moisture" type="number" min="0" max="1" step="0.01" className="input-field" value={soilMoisture} onChange={(e) => setSoilMoisture(e.target.value)} />
+          </div>
+            </>
+          )}
 
           {errorMsg && <div className="error-message" role="alert">{errorMsg}</div>}
 
           <button className="forecast-button" onClick={handleForecast} disabled={isLoading} aria-busy={isLoading}>
-            {isLoading ? 'Running Hybrid Model...' : 'Run Quarterly Forecast'}
+            {isLoading ? 'Running Hybrid Model...' : inputMode === 'live' ? 'Refresh Live Outlook' : 'Run Manual Simulation'}
           </button>
         </aside>
 
         {/* MAIN CONTENT AREA */}
         <main className="dashboard-main print-force-light-bg">
+          {liveOutlook && (
+            <div className={`outlook-status ${liveOutlook.is_demo ? 'is-demo' : ''}`} role="status">
+              <div>
+                <strong>
+                  {inputMode === 'scenario'
+                    ? 'Manual Weather Simulation'
+                    : liveOutlook.is_demo
+                      ? 'Defense Demo Fallback'
+                      : liveOutlook.mode === 'partial'
+                        ? 'Partial Weather Outlook'
+                        : 'Live Weather Outlook'}
+                </strong>
+                <span>
+                  {inputMode === 'scenario'
+                    ? 'Manual simulation values are simulated and have not changed the live forecast.'
+                    : `${liveOutlook.sources.join(' · ')} · ${liveOutlook.cache === 'hit' ? 'cached' : 'updated'}`
+                  }
+                </span>
+              </div>
+              {visibleWeatherNotes.length > 0 && inputMode === 'live' && (
+                <small>{visibleWeatherNotes.join(' ')}</small>
+              )}
+              <small>Elapsed quarter weather uses Open-Meteo recent history; daily station logs are not in the supplied CSV.</small>
+            </div>
+          )}
 
           {/* TABS NAVIGATION */}
           <nav className="dashboard-tabs print-hidden" aria-label="Forecast views">
@@ -537,12 +681,26 @@ export default function Dashboard() {
                 </div>
 
                 <div className="accuracy-strip" style={{ marginBottom: '16px', display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '13px', padding: '10px', background: 'rgba(249, 115, 22, 0.1)', borderRadius: '8px', color: theme === 'dark' ? '#fed7aa' : '#9a3412' }}>
-                  <strong>Out-of-Sample Test Accuracy (75/25 Split):</strong>
+                  <strong>Chronological Holdout Accuracy (75/25):</strong>
                   <span>R²: {result.evaluation_metrics.hybrid_r2}</span> |
                   <span>Hybrid RMSE: {result.evaluation_metrics.hybrid_rmse}</span> |
-                  <span>SARIMA RMSE: {result.evaluation_metrics.sarima_rmse}</span> |
-                  <span>MAE: {result.evaluation_metrics.hybrid_mae}</span>
+                  <span>MAE: {result.evaluation_metrics.hybrid_mae}</span> |
+                  <span>MAPE: {result.evaluation_metrics.hybrid_mape}%</span>
                 </div>
+
+                {result.projected_weather_features && (
+                  <div className="projected-weather-summary">
+                    <h3>Projected weather features for {result.target_quarter}</h3>
+                    <div className="projected-weather-grid">
+                      <span>Rainfall <strong>{result.projected_weather_features.RAINFALL.toFixed(1)} mm</strong></span>
+                      <span>Temperature <strong>{result.projected_weather_features.TMIN.toFixed(1)}–{result.projected_weather_features.TMAX.toFixed(1)} °C</strong></span>
+                      <span>Mean humidity <strong>{result.projected_weather_features.RH.toFixed(1)}%</strong></span>
+                      <span>Soil moisture <strong>{result.projected_weather_features.SOIL_MOISTURE.toFixed(2)} m³/m³</strong></span>
+                      <span>Heat-stress days <strong>{result.projected_weather_features.HEAT_STRESS_DAYS.toFixed(0)}</strong></span>
+                      <span>ET₀ <strong>{result.projected_weather_features.ET0.toFixed(1)} mm</strong></span>
+                    </div>
+                  </div>
+                )}
 
                 <div className="forecast-chart" style={{ height: '270px', width: '100%', marginTop: '16px' }}>
                   <h3 style={{ fontSize: '14px', fontWeight: 600, marginBottom: '12px', color: textMuted }}>Quarterly Yield Trajectory (MT/ha)</h3>
